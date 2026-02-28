@@ -1,23 +1,25 @@
+import { useRouter } from 'expo-router';
+import { confirmAlert, showAlert } from '@/utils/alert';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useFocusEffect } from '@react-navigation/native';
+import { Image as ExpoImage } from 'expo-image';
 import { useCallback, useState } from 'react';
 import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
+    ActivityIndicator,
+    Platform,
+    Pressable,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TextInput,
+    View,
 } from 'react-native';
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import { confirmAlert, showAlert } from '@/utils/alert';
-import { Image as ExpoImage } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BabyCard } from '@/components/baby-card';
 import { StageProgress } from '@/components/stage-progress';
 import { API_BASE_URL, API_ENDPOINTS } from '@/constants/api';
-import { PinkGiraffeSpacing, PinkGiraffeBorderRadius } from '@/constants/pinkGiraffeTheme';
+import { PinkGiraffeBorderRadius, PinkGiraffeSpacing } from '@/constants/pinkGiraffeTheme';
 import { usePinkGiraffeTheme } from '@/hooks/use-pink-giraffe-theme';
 
 type Baby = {
@@ -30,6 +32,7 @@ type Baby = {
 
 export default function HomeScreen() {
   const theme = usePinkGiraffeTheme();
+  const router = useRouter();
   const insets = useSafeAreaInsets();
   const [babies, setBabies] = useState<Baby[]>([]);
   const [momName, setMomName] = useState<string | null>(null);
@@ -288,6 +291,7 @@ export default function HomeScreen() {
   }
 
   if (error && babies.length === 0) {
+    const isMobile = Platform.OS !== 'web';
     return (
       <View style={[styles.screen, { backgroundColor: theme.background }]}>
         {logoOnlyElement}
@@ -296,9 +300,40 @@ export default function HomeScreen() {
             Unable to load
           </Text>
           <Text style={[styles.errorText, { color: theme.text }]}>{error}</Text>
-          <Text style={[styles.hint, { color: theme.text }]}>
-            Make sure the Django backend is running at {API_BASE_URL}
+          <Text style={[styles.urlLabel, { color: theme.textSecondary }]}>
+            App is trying to reach:
           </Text>
+          <Text style={[styles.urlValue, { color: theme.accent }]} selectable>
+            {API_BASE_URL}
+          </Text>
+          {API_BASE_URL.startsWith('http://localhost') && isMobile && (
+            <Text style={[styles.hint, styles.mobileHint, { color: '#c62828' }]}>
+              Still showing localhost? .env is not loaded. Restart with:{'\n'}
+              npx expo start --clear
+            </Text>
+          )}
+          {isMobile && (
+            <Text style={[styles.hint, styles.mobileHint, { color: theme.text }]}>
+              Same Wi‑Fi as computer? Backend: runserver 0.0.0.0:8000
+            </Text>
+          )}
+          {!isMobile && (
+            <Text style={[styles.hint, { color: theme.text }]}>
+              Make sure the Django backend is running at {API_BASE_URL}
+            </Text>
+          )}
+          <Pressable
+            onPress={() => {
+              setError(null);
+              setLoading(true);
+              fetchData();
+            }}
+            style={({ pressed }) => [
+              styles.retryButton,
+              { backgroundColor: theme.accent, opacity: pressed ? 0.8 : 1 },
+            ]}>
+            <Text style={styles.retryButtonText}>Retry</Text>
+          </Pressable>
         </View>
       </View>
     );
@@ -307,6 +342,17 @@ export default function HomeScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: theme.background }]}>
       {bannerElement}
+
+      <Pressable
+        onPress={() => router.push('/create-account')}
+        style={({ pressed }) => [
+          styles.createAccountLink,
+          { opacity: pressed ? 0.7 : 1 },
+        ]}>
+        <Text style={[styles.createAccountLinkText, { color: theme.accent }]}>
+          Create account
+        </Text>
+      </Pressable>
 
       <ScrollView
         style={styles.scroll}
@@ -631,10 +677,34 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: PinkGiraffeSpacing.sm,
   },
+  urlLabel: {
+    fontSize: 12,
+    marginTop: PinkGiraffeSpacing.md,
+  },
+  urlValue: {
+    fontSize: 14,
+    fontWeight: '600',
+    marginVertical: PinkGiraffeSpacing.xs,
+  },
+  retryButton: {
+    marginTop: PinkGiraffeSpacing.xl,
+    paddingVertical: PinkGiraffeSpacing.sm,
+    paddingHorizontal: PinkGiraffeSpacing.xl,
+    borderRadius: PinkGiraffeBorderRadius.md,
+  },
+  retryButtonText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#FFFFFF',
+  },
   hint: {
     fontSize: 12,
     opacity: 0.8,
     textAlign: 'center',
+  },
+  mobileHint: {
+    marginTop: PinkGiraffeSpacing.md,
+    maxWidth: 320,
   },
   scroll: {
     flex: 1,
@@ -645,6 +715,14 @@ const styles = StyleSheet.create({
   section: {
     paddingHorizontal: PinkGiraffeSpacing.xl,
     paddingTop: PinkGiraffeSpacing.lg,
+  },
+  createAccountLink: {
+    paddingHorizontal: PinkGiraffeSpacing.xl,
+    paddingVertical: PinkGiraffeSpacing.sm,
+  },
+  createAccountLinkText: {
+    fontSize: 15,
+    fontWeight: '500',
   },
   emptyCard: {
     padding: PinkGiraffeSpacing.xl,
