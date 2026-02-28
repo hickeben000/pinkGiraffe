@@ -145,7 +145,7 @@ export function StageProgress() {
   }
 
   return (
-    <Link href="/(tabs)/explore" asChild>
+    <Link href="/(tabs)/baby-progress" asChild>
       <TouchableOpacity activeOpacity={0.8}>
         <View
           style={[
