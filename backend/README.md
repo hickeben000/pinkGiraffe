@@ -39,11 +39,22 @@ python manage.py runserver 0.0.0.0:8000
 - **Users API:** http://localhost:8000/api/users/
 - **Babies API:** http://localhost:8000/api/babies/
 - **Baby progress:** http://localhost:8000/api/babies/progress/
+- **Questionnaire (questions/answers/stage):**
+  - http://localhost:8000/api/assessments/questions/
+  - http://localhost:8000/api/assessments/answers/?baby=<baby_uuid>
+  - http://localhost:8000/api/assessments/submit/
+  - http://localhost:8000/api/assessments/baby/<baby_uuid>/
 - **Milestones:**  
   http://localhost:8000/api/babies/milestones/language/  
   http://localhost:8000/api/babies/milestones/motor/  
   http://localhost:8000/api/babies/milestones/cognitive/  
   http://localhost:8000/api/babies/milestones/social-emotional/
+
+## Questionnaire notes
+
+- Questions are **yes/no** (boolean).
+- Submitting answers **overwrites** prior answers for the same (baby, question).
+- Current stage algorithm (initial version): **overall stage = max `age_min_months` among questions answered YES**.
 
 ## After changing `models.py`
 
