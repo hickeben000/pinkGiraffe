@@ -1,13 +1,7 @@
 import { useFocusEffect } from '@react-navigation/native';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withRepeat,
-  withSequence,
-  withTiming,
-} from 'react-native-reanimated';
+import { Image as ExpoImage } from 'expo-image';
 import { Link } from 'expo-router';
 import { TouchableOpacity } from 'react-native';
 
@@ -22,50 +16,14 @@ type MilestoneType = 'language' | 'motor' | 'cognitive' | 'social_emotional';
 
 type StageCounts = Record<MilestoneType, number>;
 
-function StageGraphic({ progress }: { progress: number }) {
-  const theme = usePinkGiraffeTheme();
-  const scale = useSharedValue(1);
-  const rotate = useSharedValue(0);
-
-  useEffect(() => {
-    scale.value = withRepeat(
-      withSequence(
-        withTiming(1.08, { duration: 800 }),
-        withTiming(1, { duration: 800 })
-      ),
-      -1,
-      true
-    );
-    rotate.value = withRepeat(
-      withSequence(
-        withTiming(5, { duration: 600 }),
-        withTiming(-5, { duration: 600 })
-      ),
-      -1,
-      true
-    );
-  }, []);
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }, { rotate: `${rotate.value}deg` }],
-  }));
-
-  const fillPercent = progress === 0 ? 0 : Math.min(100, progress * 8);
-
+function StageGraphic() {
   return (
     <View style={styles.graphicContainer}>
-      <Animated.View style={[styles.giraffeWrapper, animatedStyle]}>
-        <Text style={styles.giraffeEmoji}>🦒</Text>
-      </Animated.View>
-      <View style={styles.progressRing}>
-        <View
-          style={[
-            styles.progressFill,
-            {
-              width: `${fillPercent}%`,
-              backgroundColor: theme.accent,
-            },
-          ]}
+      <View style={styles.iconWrapper}>
+        <ExpoImage
+          source={require('@/assets/images/baby-giraffe.png')}
+          style={styles.babyGiraffeImage}
+          contentFit="contain"
         />
       </View>
     </View>
@@ -173,7 +131,7 @@ export function StageProgress() {
                 achieved
               </Text>
             </View>
-            <StageGraphic progress={totalMilestones} />
+            <StageGraphic />
           </View>
         </View>
       </TouchableOpacity>
@@ -215,22 +173,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginLeft: PinkGiraffeSpacing.md,
   },
-  giraffeWrapper: {
-    marginBottom: 8,
+  iconWrapper: {
+    marginBottom: 0,
   },
-  giraffeEmoji: {
-    fontSize: 48,
-  },
-  progressRing: {
-    width: 56,
-    height: 8,
-    backgroundColor: 'rgba(236, 105, 146, 0.2)',
-    borderRadius: 4,
-    overflow: 'hidden',
-  },
-  progressFill: {
-    height: '100%',
-    borderRadius: 4,
+  babyGiraffeImage: {
+    width: 64,
+    height: 64,
   },
   loadingText: {
     fontSize: 16,
