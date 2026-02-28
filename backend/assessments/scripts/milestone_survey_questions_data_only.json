@@ -1,0 +1,141 @@
+{
+  "survey_id": "milestone-checklist-data-only-v1",
+  "title": "Milestone Checklist Survey (Data Folder Only)",
+  "description": "Survey generated only from the milestone checklist PDFs in /Data.",
+  "version": "1.0.0",
+  "source_files": [
+    "Data/Eng.-2-months-Milestone-Moments-Checklist-2021-P.pdf",
+    "Data/Eng.-4-months-Milestone-Moments-Checklist-2021-P.pdf",
+    "Data/Eng.-6-months-Milestone-Moments-Checklist-2021-P_1.pdf",
+    "Data/Eng.-9-months-Milestone-Moments-Checklist-2021-P.pdf",
+    "Data/Eng.-12-months-Milestone-Moments-Checklist-2021-P.pdf",
+    "Data/Eng.-15-mo.-Milestone-Moments-Checklist-2021-P.pdf",
+    "Data/Eng.-18-mo-Milestone-Moments-Checklist-2021-P.pdf"
+  ],
+  "response_scale": {
+    "type": "single_select",
+    "options": [
+      "Yes",
+      "Not yet",
+      "Not sure"
+    ]
+  },
+  "sections": [
+    {
+      "id": "age_2_months",
+      "title": "By 2 Months",
+      "age_months": 2,
+      "questions": [
+        { "id": "2m_calms_when_spoken_to", "prompt": "Calms down when spoken to or picked up", "type": "single_select", "options": ["Yes", "Not yet", "Not sure"], "required": true },
+        { "id": "2m_looks_at_face", "prompt": "Looks at your face", "type": "single_select", "options": ["Yes", "Not yet", "Not sure"], "required": true },
+        { "id": "2m_smiles_when_you_talk", "prompt": "Smiles when you talk to or smile at them", "type": "single_select", "options": ["Yes", "Not yet", "Not sure"], "required": true },
+        { "id": "2m_makes_sounds_not_crying", "prompt": "Makes sounds other than crying", "type": "single_select", "options": ["Yes", "Not yet", "Not sure"], "required": true },
+        { "id": "2m_reacts_to_loud_sounds", "prompt": "Reacts to loud sounds", "type": "single_select", "options": ["Yes", "Not yet", "Not sure"], "required": true },
+        { "id": "2m_watches_you_move", "prompt": "Watches you as you move", "type": "single_select", "options": ["Yes", "Not yet", "Not sure"], "required": true },
+        { "id": "2m_holds_head_up_on_tummy", "prompt": "Holds head up when on tummy", "type": "single_select", "options": ["Yes", "Not yet", "Not sure"], "required": true },
+        { "id": "2m_moves_arms_and_legs", "prompt": "Moves both arms and both legs", "type": "single_select", "options": ["Yes", "Not yet", "Not sure"], "required": true }
+      ]
+    },
+    {
+      "id": "age_4_months",
+      "title": "By 4 Months",
+      "age_months": 4,
+      "questions": [
+        { "id": "4m_smiles_to_get_attention", "prompt": "Smiles on their own to get your attention", "type": "single_select", "options": ["Yes", "Not yet", "Not sure"], "required": true },
+        { "id": "4m_chuckles", "prompt": "Chuckles when you try to make them laugh", "type": "single_select", "options": ["Yes", "Not yet", "Not sure"], "required": true },
+        { "id": "4m_cooing_sounds", "prompt": "Makes sounds like \"oooo\" and \"aahh\"", "type": "single_select", "options": ["Yes", "Not yet", "Not sure"], "required": true },
+        { "id": "4m_turns_to_voice", "prompt": "Turns head toward the sound of your voice", "type": "single_select", "options": ["Yes", "Not yet", "Not sure"], "required": true },
+        { "id": "4m_holds_head_steady", "prompt": "Holds head steady without support when being held", "type": "single_select", "options": ["Yes", "Not yet", "Not sure"], "required": true },
+        { "id": "4m_holds_toy_in_hand", "prompt": "Holds a toy when placed in hand", "type": "single_select", "options": ["Yes", "Not yet", "Not sure"], "required": true },
+        { "id": "4m_brings_hands_to_mouth", "prompt": "Brings hands to mouth", "type": "single_select", "options": ["Yes", "Not yet", "Not sure"], "required": true },
+        { "id": "4m_pushes_up_on_forearms", "prompt": "Pushes up onto elbows/forearms when on tummy", "type": "single_select", "options": ["Yes", "Not yet", "Not sure"], "required": true }
+      ]
+    },
+    {
+      "id": "age_6_months",
+      "title": "By 6 Months",
+      "age_months": 6,
+      "questions": [
+        { "id": "6m_knows_familiar_people", "prompt": "Knows familiar people", "type": "single_select", "options": ["Yes", "Not yet", "Not sure"], "required": true },
+        { "id": "6m_laughs", "prompt": "Laughs", "type": "single_select", "options": ["Yes", "Not yet", "Not sure"], "required": true },
+        { "id": "6m_takes_turns_making_sounds", "prompt": "Takes turns making sounds with you", "type": "single_select", "options": ["Yes", "Not yet", "Not sure"], "required": true },
+        { "id": "6m_blows_raspberries", "prompt": "Blows raspberries", "type": "single_select", "options": ["Yes", "Not yet", "Not sure"], "required": true },
+        { "id": "6m_reaches_for_toy", "prompt": "Reaches to grab a toy they want", "type": "single_select", "options": ["Yes", "Not yet", "Not sure"], "required": true },
+        { "id": "6m_closes_lips_when_full", "prompt": "Closes lips to show they do not want more food", "type": "single_select", "options": ["Yes", "Not yet", "Not sure"], "required": true },
+        { "id": "6m_rolls_tummy_to_back", "prompt": "Rolls from tummy to back", "type": "single_select", "options": ["Yes", "Not yet", "Not sure"], "required": true },
+        { "id": "6m_pushes_up_straight_arms", "prompt": "Pushes up with straight arms when on tummy", "type": "single_select", "options": ["Yes", "Not yet", "Not sure"], "required": true }
+      ]
+    },
+    {
+      "id": "age_9_months",
+      "title": "By 9 Months",
+      "age_months": 9,
+      "questions": [
+        { "id": "9m_looks_when_name_called", "prompt": "Looks when you call their name", "type": "single_select", "options": ["Yes", "Not yet", "Not sure"], "required": true },
+        { "id": "9m_smiles_or_laughs_peekaboo", "prompt": "Smiles or laughs when you play peek-a-boo", "type": "single_select", "options": ["Yes", "Not yet", "Not sure"], "required": true },
+        { "id": "9m_makes_repeated_sounds", "prompt": "Makes different sounds like \"mamamama\" or \"babababa\"", "type": "single_select", "options": ["Yes", "Not yet", "Not sure"], "required": true },
+        { "id": "9m_lifts_arms_to_be_picked_up", "prompt": "Lifts arms up to be picked up", "type": "single_select", "options": ["Yes", "Not yet", "Not sure"], "required": true },
+        { "id": "9m_looks_for_dropped_object", "prompt": "Looks for objects when dropped out of sight", "type": "single_select", "options": ["Yes", "Not yet", "Not sure"], "required": true },
+        { "id": "9m_bangs_two_things_together", "prompt": "Bangs two things together", "type": "single_select", "options": ["Yes", "Not yet", "Not sure"], "required": true },
+        { "id": "9m_gets_to_sitting_position", "prompt": "Gets to a sitting position by themselves", "type": "single_select", "options": ["Yes", "Not yet", "Not sure"], "required": true },
+        { "id": "9m_sits_without_support", "prompt": "Sits without support", "type": "single_select", "options": ["Yes", "Not yet", "Not sure"], "required": true }
+      ]
+    },
+    {
+      "id": "age_12_months",
+      "title": "By 12 Months",
+      "age_months": 12,
+      "questions": [
+        { "id": "12m_plays_pat_a_cake", "prompt": "Plays games with you, like pat-a-cake", "type": "single_select", "options": ["Yes", "Not yet", "Not sure"], "required": true },
+        { "id": "12m_waves_bye_bye", "prompt": "Waves bye-bye", "type": "single_select", "options": ["Yes", "Not yet", "Not sure"], "required": true },
+        { "id": "12m_understands_no", "prompt": "Understands \"no\"", "type": "single_select", "options": ["Yes", "Not yet", "Not sure"], "required": true },
+        { "id": "12m_puts_object_in_container", "prompt": "Puts something in a container", "type": "single_select", "options": ["Yes", "Not yet", "Not sure"], "required": true },
+        { "id": "12m_looks_for_hidden_object", "prompt": "Looks for things they see you hide", "type": "single_select", "options": ["Yes", "Not yet", "Not sure"], "required": true },
+        { "id": "12m_pulls_to_stand", "prompt": "Pulls up to stand", "type": "single_select", "options": ["Yes", "Not yet", "Not sure"], "required": true },
+        { "id": "12m_walks_holding_furniture", "prompt": "Walks holding on to furniture", "type": "single_select", "options": ["Yes", "Not yet", "Not sure"], "required": true },
+        { "id": "12m_pincer_grasp", "prompt": "Picks things up between thumb and pointer finger", "type": "single_select", "options": ["Yes", "Not yet", "Not sure"], "required": true }
+      ]
+    },
+    {
+      "id": "age_15_months",
+      "title": "By 15 Months",
+      "age_months": 15,
+      "questions": [
+        { "id": "15m_shows_you_object", "prompt": "Shows you an object they like", "type": "single_select", "options": ["Yes", "Not yet", "Not sure"], "required": true },
+        { "id": "15m_claps_when_excited", "prompt": "Claps when excited", "type": "single_select", "options": ["Yes", "Not yet", "Not sure"], "required": true },
+        { "id": "15m_shows_affection", "prompt": "Shows affection (hugs, cuddles, kisses)", "type": "single_select", "options": ["Yes", "Not yet", "Not sure"], "required": true },
+        { "id": "15m_says_one_or_two_words", "prompt": "Tries to say one or two words besides mama or dada", "type": "single_select", "options": ["Yes", "Not yet", "Not sure"], "required": true },
+        { "id": "15m_follows_direction_with_gesture", "prompt": "Follows directions given with both words and a gesture", "type": "single_select", "options": ["Yes", "Not yet", "Not sure"], "required": true },
+        { "id": "15m_points_to_ask_for_help", "prompt": "Points to ask for something or get help", "type": "single_select", "options": ["Yes", "Not yet", "Not sure"], "required": true },
+        { "id": "15m_stacks_two_objects", "prompt": "Stacks at least two small objects", "type": "single_select", "options": ["Yes", "Not yet", "Not sure"], "required": true },
+        { "id": "15m_takes_a_few_steps_alone", "prompt": "Takes a few steps on their own", "type": "single_select", "options": ["Yes", "Not yet", "Not sure"], "required": true }
+      ]
+    },
+    {
+      "id": "age_18_months",
+      "title": "By 18 Months",
+      "age_months": 18,
+      "questions": [
+        { "id": "18m_points_to_show_interest", "prompt": "Points to show you something interesting", "type": "single_select", "options": ["Yes", "Not yet", "Not sure"], "required": true },
+        { "id": "18m_looks_at_book_pages", "prompt": "Looks at a few pages in a book with you", "type": "single_select", "options": ["Yes", "Not yet", "Not sure"], "required": true },
+        { "id": "18m_helps_with_dressing", "prompt": "Helps with dressing (for example by pushing arm through sleeve)", "type": "single_select", "options": ["Yes", "Not yet", "Not sure"], "required": true },
+        { "id": "18m_tries_three_words", "prompt": "Tries to say three or more words besides mama or dada", "type": "single_select", "options": ["Yes", "Not yet", "Not sure"], "required": true },
+        { "id": "18m_follows_one_step_no_gesture", "prompt": "Follows one-step directions without gestures", "type": "single_select", "options": ["Yes", "Not yet", "Not sure"], "required": true },
+        { "id": "18m_copies_chores", "prompt": "Copies you doing chores (for example sweeping)", "type": "single_select", "options": ["Yes", "Not yet", "Not sure"], "required": true },
+        { "id": "18m_walks_without_holding_on", "prompt": "Walks without holding on to anyone or anything", "type": "single_select", "options": ["Yes", "Not yet", "Not sure"], "required": true },
+        { "id": "18m_tries_using_spoon", "prompt": "Tries to use a spoon", "type": "single_select", "options": ["Yes", "Not yet", "Not sure"], "required": true }
+      ]
+    },
+    {
+      "id": "doctor_followup_prompts",
+      "title": "Other Important Things to Share with the Doctor",
+      "questions": [
+        { "id": "doctor_q_things_do_together", "prompt": "What are some things you and your baby/child do together?", "type": "text", "required": false, "max_length": 500 },
+        { "id": "doctor_q_things_child_likes", "prompt": "What are some things your baby/child likes to do?", "type": "text", "required": false, "max_length": 500 },
+        { "id": "doctor_q_current_concerns", "prompt": "Is there anything your baby/child does or does not do that concerns you?", "type": "text", "required": false, "max_length": 500 },
+        { "id": "doctor_q_lost_skills", "prompt": "Has your baby/child lost any skills they once had?", "type": "single_select", "required": true, "options": ["Yes", "No", "Not sure"] },
+        { "id": "doctor_q_special_healthcare_needs", "prompt": "Does your baby/child have any special healthcare needs or were they born prematurely?", "type": "single_select", "required": true, "options": ["Yes", "No", "Not sure"] }
+      ]
+    }
+  ]
+}
