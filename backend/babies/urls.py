@@ -4,6 +4,8 @@ from . import views
 urlpatterns = [
     path('', views.BabyListCreate.as_view(), name='baby-list-create'),
     path('<uuid:pk>/', views.BabyDetail.as_view(), name='baby-detail'),
+    path('journal/', views.JournalEntryListCreate.as_view(), name='journal-list-create'),
+    path('journal/<uuid:pk>/', views.JournalEntryDetail.as_view(), name='journal-detail'),
     path('progress/', views.BabyProgressListCreate.as_view(), name='baby-progress-list-create'),
     path('progress/<uuid:pk>/', views.BabyProgressDetail.as_view(), name='baby-progress-detail'),
     path('milestones/language/', views.LanguageMilestoneListCreate.as_view(), name='language-milestone-list'),

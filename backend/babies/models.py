@@ -107,6 +107,31 @@ class BabyProgress(models.Model):
         return f"{self.baby.name} – {self.achieved_date}"
 
 
+class JournalEntry(models.Model):
+    """
+    Journal entry for a baby. Date is the day the entry is about (user input).
+    Multiple entries per baby per day allowed.
+    """
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    baby = models.ForeignKey(
+        Baby,
+        on_delete=models.CASCADE,
+        related_name='journal_entries',
+        db_column='babyId',
+    )
+    date = models.DateField(db_column='entryDate')  # day the entry is about
+    content = models.TextField(blank=True, db_column='content')
+    created_at = models.DateTimeField(auto_now_add=True, db_column='createdAt')
+    updated_at = models.DateTimeField(auto_now=True, db_column='updatedAt')
+
+    class Meta:
+        db_table = 'journal_entries'
+        ordering = ['-date', '-created_at']
+
+    def __str__(self):
+        return f"{self.baby.name} – {self.date}"
+
+
 class BabyProgressMilestone(models.Model):
     """
     Join table to allow one BabyProgress entry to reference multiple milestones

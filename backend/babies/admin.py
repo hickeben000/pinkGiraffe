@@ -3,6 +3,7 @@ from .models import (
     Baby,
     BabyProgress,
     BabyProgressMilestone,
+    JournalEntry,
     LanguageMilestone,
     MotorSkill,
     CognitiveDevelopment,
@@ -22,6 +23,19 @@ class BabyProgressAdmin(admin.ModelAdmin):
     list_display = ['baby', 'achieved_date']
     list_filter = ['achieved_date']
     search_fields = ['baby__name', 'notes']
+
+
+@admin.register(JournalEntry)
+class JournalEntryAdmin(admin.ModelAdmin):
+    list_display = ['baby', 'date', 'content_preview', 'created_at']
+    list_filter = ['date', 'baby']
+    search_fields = ['baby__name', 'content']
+    date_hierarchy = 'date'
+
+    def content_preview(self, obj):
+        return (obj.content[:60] + '…') if obj.content and len(obj.content) > 60 else (obj.content or '')
+
+    content_preview.short_description = 'Content'
 
 
 @admin.register(BabyProgressMilestone)

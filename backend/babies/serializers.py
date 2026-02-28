@@ -4,6 +4,7 @@ from .models import (
     Baby,
     BabyProgress,
     BabyProgressMilestone,
+    JournalEntry,
     LanguageMilestone,
     MotorSkill,
     CognitiveDevelopment,
@@ -23,6 +24,13 @@ class BabySerializer(serializers.ModelSerializer):
         model = Baby
         fields = ['id', 'user', 'name', 'date_of_birth', 'gender']
         read_only_fields = []
+
+
+class JournalEntrySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = JournalEntry
+        fields = ['id', 'baby', 'date', 'content', 'created_at', 'updated_at']
+        read_only_fields = ['created_at', 'updated_at']
 
 
 class BabyProgressMilestoneSerializer(serializers.ModelSerializer):

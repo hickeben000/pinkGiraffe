@@ -15,4 +15,17 @@ export const API_ENDPOINTS = {
     cognitive: `${API_BASE_URL}/api/babies/milestones/cognitive`,
     socialEmotional: `${API_BASE_URL}/api/babies/milestones/social-emotional`,
   },
+  journal: {
+    list: (babyId: string) =>
+      `${API_BASE_URL}/api/babies/journal/?baby=${encodeURIComponent(babyId)}`,
+    create: `${API_BASE_URL}/api/babies/journal/`,
+    detail: (id: string) => `${API_BASE_URL}/api/babies/journal/${id}/`,
+  },
+  assessments: {
+    questions: `${API_BASE_URL}/api/assessments/questions/`,
+    questionnaire: `${API_BASE_URL}/api/assessments/questionnaire/`,
+    submit: `${API_BASE_URL}/api/assessments/submit/`,
+    assessmentForBaby: (babyId: string) =>
+      `${API_BASE_URL}/api/assessments/baby/${babyId}`,
+  },
 } as const;

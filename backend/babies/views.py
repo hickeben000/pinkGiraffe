@@ -2,6 +2,7 @@ from rest_framework import generics
 from .models import (
     Baby,
     BabyProgress,
+    JournalEntry,
     LanguageMilestone,
     MotorSkill,
     CognitiveDevelopment,
@@ -10,6 +11,7 @@ from .models import (
 from .serializers import (
     BabySerializer,
     BabyProgressSerializer,
+    JournalEntrySerializer,
     LanguageMilestoneSerializer,
     MotorSkillSerializer,
     CognitiveDevelopmentSerializer,
@@ -35,6 +37,22 @@ class BabyProgressListCreate(generics.ListCreateAPIView):
 class BabyProgressDetail(generics.RetrieveUpdateDestroyAPIView):
     queryset = BabyProgress.objects.all()
     serializer_class = BabyProgressSerializer
+
+
+class JournalEntryListCreate(generics.ListCreateAPIView):
+    serializer_class = JournalEntrySerializer
+
+    def get_queryset(self):
+        qs = JournalEntry.objects.all().order_by('-date', '-created_at')
+        baby_id = self.request.query_params.get('baby')
+        if baby_id:
+            qs = qs.filter(baby_id=baby_id)
+        return qs
+
+
+class JournalEntryDetail(generics.RetrieveUpdateDestroyAPIView):
+    queryset = JournalEntry.objects.all()
+    serializer_class = JournalEntrySerializer
 
 
 class LanguageMilestoneListCreate(generics.ListCreateAPIView):
