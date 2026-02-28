@@ -29,4 +29,8 @@ export const API_ENDPOINTS = {
     assessmentForBaby: (babyId: string) =>
       `${API_BASE_URL}/api/assessments/baby/${babyId}`,
   },
+  store: {
+    products: (stage: number) =>
+      `${API_BASE_URL}/api/store/products/?stage=${stage}`,
+  },
 } as const;
