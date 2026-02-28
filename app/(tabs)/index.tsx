@@ -1,98 +1,241 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import { useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { Image as ExpoImage } from 'expo-image';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+import { BabyCard } from '@/components/baby-card';
+import { StageProgress } from '@/components/stage-progress';
+import { API_BASE_URL } from '@/constants/api';
+import { PinkGiraffeSpacing } from '@/constants/pinkGiraffeTheme';
+import { usePinkGiraffeTheme } from '@/hooks/use-pink-giraffe-theme';
+
+type Baby = {
+  id: string;
+  user: string;
+  name: string;
+  date_of_birth: string;
+  gender: string;
+};
 
 export default function HomeScreen() {
-  return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+  const theme = usePinkGiraffeTheme();
+  const insets = useSafeAreaInsets();
+  const [babies, setBabies] = useState<Baby[]>([]);
+  const [momName, setMomName] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+  useEffect(() => {
+    async function fetchData() {
+      try {
+        const babiesRes = await fetch(`${API_BASE_URL}/api/babies/`);
+        if (babiesRes.ok) {
+          const data = await babiesRes.json();
+          setBabies(data);
+          if (data.length > 0 && data[0].user) {
+            const userRes = await fetch(
+              `${API_BASE_URL}/api/users/${data[0].user}/`
+            );
+            if (userRes.ok) {
+              const user = await userRes.json();
+              setMomName(user.first_name || '');
+            }
+          }
+        }
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to load');
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchData();
+  }, []);
+
+  const topPadding = insets.top + PinkGiraffeSpacing.md * 2;
+
+  const bannerElement = (
+    <View
+      style={[
+        styles.banner,
+        {
+          paddingTop: topPadding,
+          backgroundColor: theme.welcomeBanner,
+        },
+      ]}>
+      <View style={styles.bannerRow}>
+        <ExpoImage
+          source={require('@/assets/images/icon.png')}
+          style={styles.logo}
+        />
+        <Text
+          style={[styles.welcomeText, { color: theme.textSecondary }]}
+          numberOfLines={1}>
+          {momName && babies[0]?.name
+            ? `Welcome ${momName} and ${babies[0].name}`
+            : momName
+              ? `Welcome ${momName}`
+              : babies[0]?.name
+                ? `Welcome ${babies[0].name}`
+                : 'Welcome'}
+        </Text>
+      </View>
+    </View>
+  );
+
+  const logoOnlyElement = (
+    <View
+      style={[
+        styles.logoCorner,
+        { top: topPadding, left: PinkGiraffeSpacing.md },
+      ]}>
+      <ExpoImage
+        source={require('@/assets/images/icon.png')}
+        style={styles.logo}
+      />
+    </View>
+  );
+
+  if (loading && babies.length === 0) {
+    return (
+      <View style={[styles.screen, { backgroundColor: theme.background }]}>
+        {logoOnlyElement}
+        <View style={styles.center}>
+          <ActivityIndicator size="large" color={theme.accent} />
+          <Text style={[styles.loadingText, { color: theme.text }]}>
+            Loading...
+          </Text>
+        </View>
+      </View>
+    );
+  }
+
+  if (error && babies.length === 0) {
+    return (
+      <View style={[styles.screen, { backgroundColor: theme.background }]}>
+        {logoOnlyElement}
+        <View style={styles.center}>
+          <Text style={[styles.errorTitle, { color: theme.textSecondary }]}>
+            Unable to load
+          </Text>
+          <Text style={[styles.errorText, { color: theme.text }]}>{error}</Text>
+          <Text style={[styles.hint, { color: theme.text }]}>
+            Make sure the Django backend is running at {API_BASE_URL}
+          </Text>
+        </View>
+      </View>
+    );
+  }
+
+  return (
+    <View style={[styles.screen, { backgroundColor: theme.background }]}>
+      {bannerElement}
+
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.container}
+        showsVerticalScrollIndicator={false}>
+        <View style={styles.section}>
+          {babies.length === 0 ? (
+            <View
+              style={[
+                styles.emptyCard,
+                {
+                  backgroundColor: theme.cardBackground,
+                  borderColor: theme.border,
+                },
+              ]}>
+              <Text style={[styles.emptyText, { color: theme.text }]}>
+                No babies yet. Add one from your backend.
+              </Text>
+            </View>
+          ) : (
+            babies.map((baby) => <BabyCard key={baby.id} baby={baby} />)
+          )}
+        </View>
+
+        <StageProgress />
+      </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
+  screen: {
+    flex: 1,
+  },
+  banner: {
+    paddingHorizontal: PinkGiraffeSpacing.xl,
+    paddingBottom: PinkGiraffeSpacing.md,
+    borderBottomLeftRadius: 20,
+    borderBottomRightRadius: 20,
+  },
+  bannerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: PinkGiraffeSpacing.md,
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
+  welcomeText: {
+    flex: 1,
+    fontSize: 20,
+    fontWeight: '600',
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
+  logoCorner: {
     position: 'absolute',
+    zIndex: 10,
+  },
+  logo: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+  },
+  center: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: PinkGiraffeSpacing.xl,
+  },
+  loadingText: {
+    marginTop: PinkGiraffeSpacing.md,
+    fontSize: 16,
+  },
+  errorTitle: {
+    fontSize: 20,
+    fontWeight: '600',
+    marginBottom: PinkGiraffeSpacing.sm,
+  },
+  errorText: {
+    fontSize: 16,
+    textAlign: 'center',
+    marginBottom: PinkGiraffeSpacing.sm,
+  },
+  hint: {
+    fontSize: 12,
+    opacity: 0.8,
+    textAlign: 'center',
+  },
+  scroll: {
+    flex: 1,
+  },
+  container: {
+    paddingBottom: PinkGiraffeSpacing.xxl,
+  },
+  section: {
+    paddingHorizontal: PinkGiraffeSpacing.xl,
+    paddingTop: PinkGiraffeSpacing.lg,
+  },
+  emptyCard: {
+    padding: PinkGiraffeSpacing.xl,
+    borderRadius: 12,
+    borderWidth: 1,
+    alignItems: 'center',
+  },
+  emptyText: {
+    fontSize: 16,
   },
 });
