@@ -50,8 +50,18 @@ export function BabyCard({ baby, onDelete }: BabyCardProps) {
           </Pressable>
         )}
       </View>
-      <BabyInfoRow label="Born" value={formattedDate} textColor={theme.text} />
-      <BabyInfoRow label="Gender" value={baby.gender} textColor={theme.text} />
+      <BabyInfoRow
+        label="Born"
+        value={formattedDate}
+        textColor={theme.text}
+        backgroundColor={theme.cardBackground}
+      />
+      <BabyInfoRow
+        label="Gender"
+        value={baby.gender}
+        textColor={theme.text}
+        backgroundColor={theme.cardBackground}
+      />
     </View>
   );
 }

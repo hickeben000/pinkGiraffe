@@ -1,25 +1,25 @@
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
 
 interface BabyInfoRowProps {
   label: string;
   value: string;
   textColor?: string;
+  backgroundColor?: string;
 }
 
-export function BabyInfoRow({ label, value, textColor }: BabyInfoRowProps) {
+export function BabyInfoRow({ label, value, textColor, backgroundColor }: BabyInfoRowProps) {
   const colorProps = textColor
     ? { lightColor: textColor, darkColor: textColor }
     : {};
   return (
-    <ThemedView style={styles.row}>
+    <View style={[styles.row, backgroundColor ? { backgroundColor } : undefined]}>
       <ThemedText type="defaultSemiBold" {...colorProps}>
         {label}:{' '}
       </ThemedText>
       <ThemedText {...colorProps}>{value}</ThemedText>
-    </ThemedView>
+    </View>
   );
 }
 
