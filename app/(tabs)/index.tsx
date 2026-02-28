@@ -41,6 +41,11 @@ export default function HomeScreen() {
   const [addDob, setAddDob] = useState('');
   const [addGender, setAddGender] = useState('');
   const [saving, setSaving] = useState(false);
+  const [showCreateAccount, setShowCreateAccount] = useState(false);
+  const [createFirstName, setCreateFirstName] = useState('');
+  const [createLastName, setCreateLastName] = useState('');
+  const [createEmail, setCreateEmail] = useState('');
+  const [savingUser, setSavingUser] = useState(false);
 
   const fetchData = useCallback(async () => {
     try {
@@ -175,6 +180,55 @@ export default function HomeScreen() {
     }
   };
 
+  const handleCreateUser = async () => {
+    const firstName = createFirstName.trim();
+    const lastName = createLastName.trim();
+    const email = createEmail.trim();
+    if (!firstName || !lastName || !email) {
+      setError('Please enter first name, last name, and email.');
+      return;
+    }
+    try {
+      setSavingUser(true);
+      setError(null);
+      const res = await fetch(`${API_ENDPOINTS.users}/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          first_name: firstName,
+          last_name: lastName,
+          email,
+        }),
+      });
+      if (res.ok) {
+        const user = await res.json();
+        setDefaultUserId(user.id);
+        setMomName(firstName);
+        setCreateFirstName('');
+        setCreateLastName('');
+        setCreateEmail('');
+        setShowCreateAccount(false);
+        await fetchData();
+      } else {
+        const errData = await res.json().catch(() => ({}));
+        const msg =
+          typeof errData.detail === 'string'
+            ? errData.detail
+            : Array.isArray(errData.detail)
+              ? errData.detail[0]?.toString?.() || `Create account failed (${res.status})`
+              : errData.email?.[0] || `Create account failed (${res.status})`;
+        setError(String(msg));
+        showAlert('Create account failed', String(msg));
+      }
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : 'Could not create account.';
+      setError(msg);
+      showAlert('Create account failed', msg);
+    } finally {
+      setSavingUser(false);
+    }
+  };
+
   const topPadding = insets.top + PinkGiraffeSpacing.md * 2;
 
   const bannerElement = (
@@ -266,6 +320,125 @@ export default function HomeScreen() {
         )}
 
         <View style={styles.section}>
+          {defaultUserId == null && (
+            <>
+              <Pressable
+                onPress={() => setShowCreateAccount((v) => !v)}
+                style={({ pressed }) => [
+                  styles.addButton,
+                  {
+                    backgroundColor: theme.accent,
+                    opacity: pressed ? 0.8 : 1,
+                  },
+                ]}>
+                <MaterialIcons name="person-add" size={24} color="#FFFFFF" />
+                <Text style={styles.addButtonText}>Create account</Text>
+              </Pressable>
+              {showCreateAccount && (
+                <View
+                  style={[
+                    styles.addForm,
+                    {
+                      backgroundColor: theme.cardBackground,
+                      borderColor: theme.border,
+                    },
+                  ]}>
+                  <Text style={[styles.addFormLabel, { color: theme.textSecondary }]}>
+                    First name
+                  </Text>
+                  <TextInput
+                    style={[
+                      styles.addFormInput,
+                      {
+                        backgroundColor: theme.background,
+                        borderColor: theme.border,
+                        color: theme.text,
+                      },
+                    ]}
+                    placeholder="First name"
+                    placeholderTextColor={theme.textSecondary}
+                    value={createFirstName}
+                    onChangeText={setCreateFirstName}
+                    autoCapitalize="words"
+                  />
+                  <Text style={[styles.addFormLabel, { color: theme.textSecondary }]}>
+                    Last name
+                  </Text>
+                  <TextInput
+                    style={[
+                      styles.addFormInput,
+                      {
+                        backgroundColor: theme.background,
+                        borderColor: theme.border,
+                        color: theme.text,
+                      },
+                    ]}
+                    placeholder="Last name"
+                    placeholderTextColor={theme.textSecondary}
+                    value={createLastName}
+                    onChangeText={setCreateLastName}
+                    autoCapitalize="words"
+                  />
+                  <Text style={[styles.addFormLabel, { color: theme.textSecondary }]}>
+                    Email
+                  </Text>
+                  <TextInput
+                    style={[
+                      styles.addFormInput,
+                      {
+                        backgroundColor: theme.background,
+                        borderColor: theme.border,
+                        color: theme.text,
+                      },
+                    ]}
+                    placeholder="email@example.com"
+                    placeholderTextColor={theme.textSecondary}
+                    value={createEmail}
+                    onChangeText={setCreateEmail}
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                  />
+                  <View style={styles.addFormActions}>
+                    <Pressable
+                      onPress={() => {
+                        setShowCreateAccount(false);
+                        setCreateFirstName('');
+                        setCreateLastName('');
+                        setCreateEmail('');
+                        setError(null);
+                      }}
+                      style={({ pressed }) => [
+                        styles.addFormCancel,
+                        {
+                          borderColor: theme.border,
+                          backgroundColor: theme.background,
+                          opacity: pressed ? 0.8 : 1,
+                        },
+                      ]}>
+                      <Text style={[styles.addFormCancelText, { color: theme.text }]}>
+                        Cancel
+                      </Text>
+                    </Pressable>
+                    <Pressable
+                      onPress={handleCreateUser}
+                      disabled={savingUser}
+                      style={({ pressed }) => [
+                        styles.addFormSave,
+                        {
+                          backgroundColor: theme.accent,
+                          opacity: savingUser ? 0.7 : pressed ? 0.9 : 1,
+                        },
+                      ]}>
+                      <Text style={styles.addFormSaveText}>
+                        {savingUser ? 'Saving...' : 'Create'}
+                      </Text>
+                    </Pressable>
+                  </View>
+                </View>
+              )}
+            </>
+          )}
+
           <Pressable
             onPress={() => setShowAddForm((v) => !v)}
             style={({ pressed }) => [

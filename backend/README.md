@@ -28,6 +28,17 @@ $env:DJANGO_SUPERUSER_PASSWORD = "YourSecurePassword"
 python manage.py createsuperuser --noinput --username admin --email admin@example.com
 ```
 
+## Load milestone questions (required for Baby Progress tab)
+
+On a **fresh database**, the Baby Progress tab will show no questions until you load them:
+
+```bash
+# From the backend/ directory:
+python manage.py shell < assessments/scripts/load_questions_from_json.py
+```
+
+You should see: `Questions import complete. Created: X, Updated: Y, ...`
+
 ## Run the development server
 
 ```bash
@@ -69,5 +80,6 @@ python manage.py migrate
 |-------------------|--------|
 | Activate venv     | `.\myvenv\Scripts\Activate.ps1` (Windows) or `source myvenv/bin/activate` (macOS/Linux) |
 | Create superuser  | `python manage.py createsuperuser` |
+| Load questions    | `python manage.py shell < assessments/scripts/load_questions_from_json.py` |
 | Update DB tables  | `python manage.py makemigrations && python manage.py migrate` |
 | Run server        | `python manage.py runserver 0.0.0.0:8000` |
