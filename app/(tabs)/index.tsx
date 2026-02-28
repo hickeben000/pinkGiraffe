@@ -562,7 +562,7 @@ export default function HomeScreen() {
                       color: addGender ? theme.text : theme.textSecondary,
                     },
                   ]}>
-                  {addGender || 'Select gender'}
+                  {addGender ? addGender.charAt(0).toUpperCase() + addGender.slice(1) : 'Select gender'}
                 </Text>
                 <MaterialIcons
                   name="keyboard-arrow-down"
@@ -627,6 +627,7 @@ export default function HomeScreen() {
                     setAddName('');
                     setAddDob('');
                     setAddGender('');
+                    setShowGenderDropdown(false);
                     setError(null);
                   }}
                   style={({ pressed }) => [
