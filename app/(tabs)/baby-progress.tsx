@@ -5,7 +5,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { Link } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -16,6 +16,7 @@ import { usePinkGiraffeTheme } from '@/hooks/use-pink-giraffe-theme';
 
 export default function BabyProgressScreen() {
   const theme = usePinkGiraffeTheme();
+  const router = useRouter();
   const insets = useSafeAreaInsets();
   const topPadding = insets.top + PinkGiraffeSpacing.md * 2;
 
@@ -42,13 +43,12 @@ export default function BabyProgressScreen() {
       </View>
 
       <View style={styles.section}>
-        <Link href="/(tabs)/journal" asChild>
-          <TouchableOpacity
-            style={[styles.entryButton, { backgroundColor: theme.accent }]}
-            activeOpacity={0.8}>
-            <Text style={styles.entryButtonText}>Enter original entry</Text>
-          </TouchableOpacity>
-        </Link>
+        <TouchableOpacity
+          style={[styles.entryButton, { backgroundColor: theme.accent }]}
+          activeOpacity={0.8}
+          onPress={() => router.push('/(tabs)/journal')}>
+          <Text style={styles.entryButtonText}>Enter original entry</Text>
+        </TouchableOpacity>
         <Text style={[styles.hint, { color: theme.text }]}>
           Add a journal entry with text and a picture
         </Text>
