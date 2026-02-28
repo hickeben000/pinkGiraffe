@@ -1,4 +1,5 @@
 from rest_framework import generics
+from rest_framework.permissions import AllowAny
 from .models import (
     Baby,
     BabyProgress,
@@ -22,11 +23,15 @@ from .serializers import (
 class BabyListCreate(generics.ListCreateAPIView):
     queryset = Baby.objects.all().order_by('name')
     serializer_class = BabySerializer
+    authentication_classes = []
+    permission_classes = [AllowAny]
 
 
 class BabyDetail(generics.RetrieveUpdateDestroyAPIView):
     queryset = Baby.objects.all()
     serializer_class = BabySerializer
+    authentication_classes = []
+    permission_classes = [AllowAny]
 
 
 class BabyProgressListCreate(generics.ListCreateAPIView):
@@ -41,6 +46,8 @@ class BabyProgressDetail(generics.RetrieveUpdateDestroyAPIView):
 
 class JournalEntryListCreate(generics.ListCreateAPIView):
     serializer_class = JournalEntrySerializer
+    authentication_classes = []
+    permission_classes = [AllowAny]
 
     def get_queryset(self):
         qs = JournalEntry.objects.all().order_by('-date', '-created_at')
@@ -53,6 +60,8 @@ class JournalEntryListCreate(generics.ListCreateAPIView):
 class JournalEntryDetail(generics.RetrieveUpdateDestroyAPIView):
     queryset = JournalEntry.objects.all()
     serializer_class = JournalEntrySerializer
+    authentication_classes = []  # Bypass SessionAuthentication CSRF for mobile app
+    permission_classes = [AllowAny]
 
 
 class LanguageMilestoneListCreate(generics.ListCreateAPIView):

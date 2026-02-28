@@ -1,8 +1,9 @@
+import { useFocusEffect } from '@react-navigation/native';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Image,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -10,6 +11,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { confirmAlert, showAlert } from '@/utils/alert';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Image as ExpoImage } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -113,15 +115,18 @@ export default function JournalScreen() {
       if (!res.ok) throw new Error(`Failed to load babies (${res.status})`);
       const data = (await res.json()) as Baby[];
       setBabies(data);
-      if (data.length > 0 && !selectedBabyId) {
-        setSelectedBabyId(data[0].id);
-      }
+      setSelectedBabyId((current) => {
+        if (data.length === 0) return null;
+        const currentValid = current && data.some((b) => b.id === current);
+        if (currentValid) return current;
+        return data[0].id;
+      });
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Unable to load babies.');
     } finally {
       setLoading(false);
     }
-  }, [selectedBabyId]);
+  }, []);
 
   const fetchEntries = useCallback(async () => {
     if (!selectedBabyId) return;
@@ -139,9 +144,11 @@ export default function JournalScreen() {
     }
   }, [selectedBabyId]);
 
-  useEffect(() => {
-    fetchBabies();
-  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      fetchBabies();
+    }, [fetchBabies])
+  );
 
   useEffect(() => {
     fetchEntries();
@@ -209,7 +216,7 @@ export default function JournalScreen() {
   };
 
   const handleDelete = (entry: JournalEntry) => {
-    Alert.alert(
+    confirmAlert(
       'Delete entry',
       `Delete this entry from ${formatDateDisplay(entry.date)}?`,
       [
@@ -220,9 +227,8 @@ export default function JournalScreen() {
           onPress: async () => {
             try {
               setError(null);
-              const res = await fetch(API_ENDPOINTS.journal.detail(entry.id), {
-                method: 'DELETE',
-              });
+              const url = API_ENDPOINTS.journal.detail(entry.id);
+              const res = await fetch(url, { method: 'DELETE' });
               if (res.ok) {
                 if (editingEntry?.id === entry.id) {
                   setEditingEntry(null);
@@ -240,11 +246,16 @@ export default function JournalScreen() {
                 const msg =
                   typeof errData.detail === 'string'
                     ? errData.detail
-                    : `Delete failed (${res.status})`;
+                    : Array.isArray(errData.detail)
+                      ? errData.detail[0]?.toString?.() || `Delete failed (${res.status})`
+                      : `Delete failed (${res.status})`;
                 setError(String(msg));
+                showAlert('Delete failed', String(msg));
               }
-            } catch {
-              setError('Could not delete entry.');
+            } catch (e) {
+              const msg = e instanceof Error ? e.message : 'Could not delete entry.';
+              setError(msg);
+              showAlert('Delete failed', msg);
             }
           },
         },
@@ -257,7 +268,7 @@ export default function JournalScreen() {
       const ImagePicker = await import('expo-image-picker');
       const { granted } = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!granted) {
-        Alert.alert('Permission needed', 'Allow access to your photos to add an image.');
+        showAlert('Permission needed', 'Allow access to your photos to add an image.');
         return;
       }
       const result = await ImagePicker.launchImageLibraryAsync({
@@ -282,7 +293,7 @@ export default function JournalScreen() {
               const b64 = await readAsStringAsync(uri, { encoding: 'base64' });
               newBase64s.push(`data:image/jpeg;base64,${b64}`);
             } catch {
-              Alert.alert('Image error', 'Could not read one of the images.');
+              showAlert('Image error', 'Could not read one of the images.');
             }
           }
         }
@@ -290,7 +301,7 @@ export default function JournalScreen() {
         setImageBase64s((prev) => [...prev, ...newBase64s]);
       }
     } catch {
-      Alert.alert('Error', 'Could not open image picker. Please try again.');
+      showAlert('Error', 'Could not open image picker. Please try again.');
     }
   };
 
@@ -299,7 +310,8 @@ export default function JournalScreen() {
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={[styles.container, { paddingTop: topPadding }]}
-        showsVerticalScrollIndicator={false}>
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled">
         <View style={styles.section}>
           <Text style={[styles.title, { color: theme.textSecondary }]}>
             Journal
@@ -562,25 +574,31 @@ export default function JournalScreen() {
                         {entry.content}
                       </Text>
                       <View style={styles.entryActions}>
-                        <TouchableOpacity
+                        <Pressable
                           onPress={() => {
                             setEditingEntry(entry);
                             setEntryTitle(entry.title || '');
                             setJournalText(entry.content || '');
                             setEntryDate(entry.date);
                           }}
-                          style={styles.editButton}>
+                          style={({ pressed }) => [
+                            styles.editButton,
+                            pressed && { opacity: 0.6 },
+                          ]}>
                           <Text style={[styles.editButtonText, { color: theme.accent }]}>
                             Edit
                           </Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity
+                        </Pressable>
+                        <Pressable
                           onPress={() => handleDelete(entry)}
-                          style={styles.deleteButton}>
+                          style={({ pressed }) => [
+                            styles.deleteButton,
+                            pressed && { opacity: 0.6 },
+                          ]}>
                           <Text style={[styles.deleteButtonText, { color: '#c62828' }]}>
                             Delete
                           </Text>
-                        </TouchableOpacity>
+                        </Pressable>
                       </View>
                     </View>
                   )}

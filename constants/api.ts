@@ -8,6 +8,7 @@ export const API_BASE_URL =
 export const API_ENDPOINTS = {
   users: `${API_BASE_URL}/api/users`,
   babies: `${API_BASE_URL}/api/babies`,
+  babyDetail: (id: string) => `${API_BASE_URL}/api/babies/${id}/`,
   babyProgress: `${API_BASE_URL}/api/babies/progress`,
   milestones: {
     language: `${API_BASE_URL}/api/babies/milestones/language`,

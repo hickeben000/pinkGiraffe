@@ -1,18 +1,23 @@
-import { useEffect, useState } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
+import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { confirmAlert, showAlert } from '@/utils/alert';
 import { Image as ExpoImage } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BabyCard } from '@/components/baby-card';
 import { StageProgress } from '@/components/stage-progress';
-import { API_BASE_URL } from '@/constants/api';
-import { PinkGiraffeSpacing } from '@/constants/pinkGiraffeTheme';
+import { API_BASE_URL, API_ENDPOINTS } from '@/constants/api';
+import { PinkGiraffeSpacing, PinkGiraffeBorderRadius } from '@/constants/pinkGiraffeTheme';
 import { usePinkGiraffeTheme } from '@/hooks/use-pink-giraffe-theme';
 
 type Baby = {
@@ -28,34 +33,147 @@ export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const [babies, setBabies] = useState<Baby[]>([]);
   const [momName, setMomName] = useState<string | null>(null);
+  const [defaultUserId, setDefaultUserId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [addName, setAddName] = useState('');
+  const [addDob, setAddDob] = useState('');
+  const [addGender, setAddGender] = useState('');
+  const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    async function fetchData() {
-      try {
-        const babiesRes = await fetch(`${API_BASE_URL}/api/babies/`);
-        if (babiesRes.ok) {
-          const data = await babiesRes.json();
-          setBabies(data);
-          if (data.length > 0 && data[0].user) {
-            const userRes = await fetch(
-              `${API_BASE_URL}/api/users/${data[0].user}/`
-            );
-            if (userRes.ok) {
-              const user = await userRes.json();
-              setMomName(user.first_name || '');
-            }
+  const fetchData = useCallback(async () => {
+    try {
+      setError(null);
+      const babiesRes = await fetch(`${API_BASE_URL}/api/babies/`);
+      if (babiesRes.ok) {
+        const data = await babiesRes.json();
+        setBabies(data);
+        if (data.length > 0 && data[0].user) {
+          setDefaultUserId(data[0].user);
+          const userRes = await fetch(
+            `${API_BASE_URL}/api/users/${data[0].user}/`
+          );
+          if (userRes.ok) {
+            const user = await userRes.json();
+            setMomName(user.first_name || '');
+          }
+        } else {
+          const usersRes = await fetch(`${API_ENDPOINTS.users}/`);
+          if (usersRes.ok) {
+            const users = await usersRes.json();
+            if (users.length > 0) setDefaultUserId(users[0].id);
           }
         }
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to load');
-      } finally {
-        setLoading(false);
       }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load');
+    } finally {
+      setLoading(false);
     }
-    fetchData();
   }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      fetchData();
+    }, [fetchData])
+  );
+
+  const handleDeleteBaby = (baby: Baby) => {
+    confirmAlert(
+      'Delete baby',
+      `Remove ${baby.name}? This will delete all journal entries and progress for this baby.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              setError(null);
+              const res = await fetch(API_ENDPOINTS.babyDetail(baby.id), {
+                method: 'DELETE',
+              });
+              if (res.ok) {
+                setBabies((prev) => prev.filter((b) => b.id !== baby.id));
+              } else {
+                const errData = await res.json().catch(() => ({}));
+                const msg =
+                  typeof errData.detail === 'string'
+                    ? errData.detail
+                    : `Delete failed (${res.status})`;
+                setError(String(msg));
+                showAlert('Delete failed', String(msg));
+              }
+            } catch (e) {
+              const msg =
+                e instanceof Error ? e.message : 'Could not delete baby.';
+              setError(msg);
+              showAlert('Delete failed', msg);
+            }
+          },
+        },
+      ]
+    );
+  };
+
+  const handleAddBaby = async () => {
+    const name = addName.trim();
+    if (!name) {
+      setError('Please enter a name.');
+      return;
+    }
+    if (!addDob.trim()) {
+      setError('Please enter date of birth (YYYY-MM-DD).');
+      return;
+    }
+    if (!addGender.trim()) {
+      setError('Please enter gender.');
+      return;
+    }
+    if (!defaultUserId) {
+      setError('No user found. Create a user in the backend first.');
+      showAlert('Cannot add child', 'No user found. Create a user in the backend first.');
+      return;
+    }
+    try {
+      setSaving(true);
+      setError(null);
+      const res = await fetch(`${API_ENDPOINTS.babies}/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          user: defaultUserId,
+          name: name,
+          date_of_birth: addDob.trim(),
+          gender: addGender.trim(),
+        }),
+      });
+      if (res.ok) {
+        setAddName('');
+        setAddDob('');
+        setAddGender('');
+        setShowAddForm(false);
+        await fetchData();
+      } else {
+        const errData = await res.json().catch(() => ({}));
+        const msg =
+          typeof errData.detail === 'string'
+            ? errData.detail
+            : Array.isArray(errData.detail)
+              ? errData.detail[0]?.toString?.() || `Add failed (${res.status})`
+              : `Add failed (${res.status})`;
+        setError(msg);
+        showAlert('Add failed', msg);
+      }
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : 'Could not add child.';
+      setError(msg);
+      showAlert('Add failed', msg);
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const topPadding = insets.top + PinkGiraffeSpacing.md * 2;
 
@@ -139,9 +257,129 @@ export default function HomeScreen() {
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.container}
-        showsVerticalScrollIndicator={false}>
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled">
+        {error && (
+          <View style={[styles.errorBanner, { backgroundColor: theme.cardBackground }]}>
+            <Text style={[styles.errorBannerText, { color: '#c62828' }]}>{error}</Text>
+          </View>
+        )}
+
         <View style={styles.section}>
-          {babies.length === 0 ? (
+          <Pressable
+            onPress={() => setShowAddForm((v) => !v)}
+            style={({ pressed }) => [
+              styles.addButton,
+              {
+                backgroundColor: theme.accent,
+                opacity: pressed ? 0.8 : 1,
+              },
+            ]}>
+            <MaterialIcons name="add" size={24} color="#FFFFFF" />
+            <Text style={styles.addButtonText}>Add child</Text>
+          </Pressable>
+
+          {showAddForm && (
+            <View
+              style={[
+                styles.addForm,
+                {
+                  backgroundColor: theme.cardBackground,
+                  borderColor: theme.border,
+                },
+              ]}>
+              <Text style={[styles.addFormLabel, { color: theme.textSecondary }]}>
+                Name
+              </Text>
+              <TextInput
+                style={[
+                  styles.addFormInput,
+                  {
+                    backgroundColor: theme.background,
+                    borderColor: theme.border,
+                    color: theme.text,
+                  },
+                ]}
+                placeholder="Child's name"
+                placeholderTextColor={theme.textSecondary}
+                value={addName}
+                onChangeText={setAddName}
+                autoCapitalize="words"
+              />
+              <Text style={[styles.addFormLabel, { color: theme.textSecondary }]}>
+                Date of birth
+              </Text>
+              <TextInput
+                style={[
+                  styles.addFormInput,
+                  {
+                    backgroundColor: theme.background,
+                    borderColor: theme.border,
+                    color: theme.text,
+                  },
+                ]}
+                placeholder="YYYY-MM-DD"
+                placeholderTextColor={theme.textSecondary}
+                value={addDob}
+                onChangeText={setAddDob}
+              />
+              <Text style={[styles.addFormLabel, { color: theme.textSecondary }]}>
+                Gender
+              </Text>
+              <TextInput
+                style={[
+                  styles.addFormInput,
+                  {
+                    backgroundColor: theme.background,
+                    borderColor: theme.border,
+                    color: theme.text,
+                  },
+                ]}
+                placeholder="e.g. male, female"
+                placeholderTextColor={theme.textSecondary}
+                value={addGender}
+                onChangeText={setAddGender}
+              />
+              <View style={styles.addFormActions}>
+                <Pressable
+                  onPress={() => {
+                    setShowAddForm(false);
+                    setAddName('');
+                    setAddDob('');
+                    setAddGender('');
+                    setError(null);
+                  }}
+                  style={({ pressed }) => [
+                    styles.addFormCancel,
+                    {
+                      borderColor: theme.border,
+                      backgroundColor: theme.background,
+                      opacity: pressed ? 0.8 : 1,
+                    },
+                  ]}>
+                  <Text style={[styles.addFormCancelText, { color: theme.text }]}>
+                    Cancel
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={handleAddBaby}
+                  disabled={saving}
+                  style={({ pressed }) => [
+                    styles.addFormSave,
+                    {
+                      backgroundColor: theme.accent,
+                      opacity: saving ? 0.7 : pressed ? 0.9 : 1,
+                    },
+                  ]}>
+                  <Text style={styles.addFormSaveText}>
+                    {saving ? 'Saving...' : 'Save'}
+                  </Text>
+                </Pressable>
+              </View>
+            </View>
+          )}
+
+          {babies.length === 0 && !showAddForm ? (
             <View
               style={[
                 styles.emptyCard,
@@ -151,11 +389,17 @@ export default function HomeScreen() {
                 },
               ]}>
               <Text style={[styles.emptyText, { color: theme.text }]}>
-                No babies yet. Add one from your backend.
+                No children yet. Tap "Add child" to add one.
               </Text>
             </View>
           ) : (
-            babies.map((baby) => <BabyCard key={baby.id} baby={baby} />)
+            babies.map((baby) => (
+              <BabyCard
+                key={baby.id}
+                baby={baby}
+                onDelete={handleDeleteBaby}
+              />
+            ))
           )}
         </View>
 
@@ -231,11 +475,81 @@ const styles = StyleSheet.create({
   },
   emptyCard: {
     padding: PinkGiraffeSpacing.xl,
-    borderRadius: 12,
+    borderRadius: PinkGiraffeBorderRadius.md,
     borderWidth: 1,
     alignItems: 'center',
   },
   emptyText: {
     fontSize: 16,
+  },
+  errorBanner: {
+    marginHorizontal: PinkGiraffeSpacing.xl,
+    marginTop: PinkGiraffeSpacing.sm,
+    padding: PinkGiraffeSpacing.md,
+    borderRadius: PinkGiraffeBorderRadius.md,
+  },
+  errorBannerText: {
+    fontSize: 14,
+  },
+  addButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: PinkGiraffeSpacing.sm,
+    paddingVertical: PinkGiraffeSpacing.md,
+    paddingHorizontal: PinkGiraffeSpacing.lg,
+    borderRadius: PinkGiraffeBorderRadius.md,
+    marginBottom: PinkGiraffeSpacing.md,
+  },
+  addButtonText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#FFFFFF',
+  },
+  addForm: {
+    padding: PinkGiraffeSpacing.lg,
+    borderRadius: PinkGiraffeBorderRadius.md,
+    borderWidth: 1,
+    marginBottom: PinkGiraffeSpacing.md,
+  },
+  addFormLabel: {
+    fontSize: 14,
+    fontWeight: '500',
+    marginBottom: PinkGiraffeSpacing.xs,
+  },
+  addFormInput: {
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingHorizontal: PinkGiraffeSpacing.md,
+    paddingVertical: PinkGiraffeSpacing.sm,
+    fontSize: 16,
+    marginBottom: PinkGiraffeSpacing.md,
+  },
+  addFormActions: {
+    flexDirection: 'row',
+    gap: PinkGiraffeSpacing.md,
+    marginTop: PinkGiraffeSpacing.sm,
+  },
+  addFormCancel: {
+    flex: 1,
+    paddingVertical: PinkGiraffeSpacing.sm,
+    borderRadius: PinkGiraffeBorderRadius.md,
+    borderWidth: 1,
+    alignItems: 'center',
+  },
+  addFormCancelText: {
+    fontSize: 16,
+    fontWeight: '500',
+  },
+  addFormSave: {
+    flex: 1,
+    paddingVertical: PinkGiraffeSpacing.sm,
+    borderRadius: PinkGiraffeBorderRadius.md,
+    alignItems: 'center',
+  },
+  addFormSaveText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#FFFFFF',
   },
 });

@@ -1,3 +1,4 @@
+import { useFocusEffect } from '@react-navigation/native';
 import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
@@ -67,31 +68,36 @@ export default function BabyProgressScreen() {
    const [submitting, setSubmitting] = useState(false);
    const [error, setError] = useState<string | null>(null);
 
-   useEffect(() => {
-     const fetchBabies = async () => {
-       try {
-         setLoading(true);
-         setError(null);
-         const res = await fetch(`${API_ENDPOINTS.babies}/`);
-         if (!res.ok) {
-           throw new Error(`Failed to load babies (${res.status})`);
-         }
-         const data = (await res.json()) as Baby[];
-         setBabies(data);
-         if (data.length > 0) {
-           setSelectedBabyId((current) => current ?? data[0].id);
-         }
-       } catch (e) {
-         setError(
-           e instanceof Error ? e.message : 'Unable to load babies right now.'
-         );
-       } finally {
-         setLoading(false);
+   const fetchBabies = useCallback(async () => {
+     try {
+       setLoading(true);
+       setError(null);
+       const res = await fetch(`${API_ENDPOINTS.babies}/`);
+       if (!res.ok) {
+         throw new Error(`Failed to load babies (${res.status})`);
        }
-     };
-
-     fetchBabies();
+       const data = (await res.json()) as Baby[];
+       setBabies(data);
+       setSelectedBabyId((current) => {
+         if (data.length === 0) return null;
+         const currentValid = current && data.some((b) => b.id === current);
+         if (currentValid) return current;
+         return data[0].id;
+       });
+     } catch (e) {
+       setError(
+         e instanceof Error ? e.message : 'Unable to load babies right now.'
+       );
+     } finally {
+       setLoading(false);
+     }
    }, []);
+
+   useFocusEffect(
+     useCallback(() => {
+       fetchBabies();
+     }, [fetchBabies])
+   );
 
    const fetchQuestionsAndAssessment = useCallback(async () => {
      if (!selectedBabyId) return;
@@ -214,7 +220,8 @@ export default function BabyProgressScreen() {
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={[styles.container, { paddingTop: topPadding }]}
-        showsVerticalScrollIndicator={false}>
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled">
         <View style={styles.section}>
           <Text style={[styles.title, { color: theme.textSecondary }]}>
             Baby progress

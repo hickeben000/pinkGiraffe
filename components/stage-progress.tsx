@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
+import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
@@ -81,36 +82,40 @@ export function StageProgress() {
   });
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    async function fetchStages() {
-      try {
-        const progressRes = await fetch(`${API_BASE_URL}/api/babies/progress/`);
-        if (!progressRes.ok) return;
+  const fetchStages = useCallback(async () => {
+    try {
+      setLoading(true);
+      const progressRes = await fetch(`${API_BASE_URL}/api/babies/progress/`);
+      if (!progressRes.ok) return;
 
-        const progressList = await progressRes.json();
-        const counts: StageCounts = {
-          language: 0,
-          motor: 0,
-          cognitive: 0,
-          social_emotional: 0,
-        };
+      const progressList = await progressRes.json();
+      const counts: StageCounts = {
+        language: 0,
+        motor: 0,
+        cognitive: 0,
+        social_emotional: 0,
+      };
 
-        for (const entry of progressList || []) {
-          const milestones = entry.milestones || [];
-          for (const m of milestones) {
-            const type = m.milestone_type as MilestoneType;
-            if (type in counts) counts[type]++;
-          }
+      for (const entry of progressList || []) {
+        const milestones = entry.milestones || [];
+        for (const m of milestones) {
+          const type = m.milestone_type as MilestoneType;
+          if (type in counts) counts[type]++;
         }
-        setStageCounts(counts);
-      } catch {
-        // Silently fail
-      } finally {
-        setLoading(false);
       }
+      setStageCounts(counts);
+    } catch {
+      // Silently fail
+    } finally {
+      setLoading(false);
     }
-    fetchStages();
   }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      fetchStages();
+    }, [fetchStages])
+  );
 
   const totalMilestones =
     stageCounts.language +
