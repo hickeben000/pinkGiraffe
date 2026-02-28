@@ -26,6 +26,7 @@ urlpatterns = [
     path('api/users/', include('users.urls')),
     path('api/babies/', include('babies.urls')),
     path('api/assessments/', include('assessments.urls')),
+    path('api/store/', include('store.urls')),
 ]
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

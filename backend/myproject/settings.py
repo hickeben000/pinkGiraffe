@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     'users',
     'babies',
     'assessments',
+    'store',
 ]
 
 MIDDLEWARE = [
