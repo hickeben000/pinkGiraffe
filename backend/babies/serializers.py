@@ -5,6 +5,7 @@ from .models import (
     BabyProgress,
     BabyProgressMilestone,
     JournalEntry,
+    JournalEntryImage,
     LanguageMilestone,
     MotorSkill,
     CognitiveDevelopment,
@@ -26,11 +27,99 @@ class BabySerializer(serializers.ModelSerializer):
         read_only_fields = []
 
 
+class JournalEntryImageSerializer(serializers.ModelSerializer):
+    image_url = serializers.SerializerMethodField()
+
+    class Meta:
+        model = JournalEntryImage
+        fields = ['id', 'image', 'image_url', 'order']
+
+    def get_image_url(self, obj):
+        if not obj.image:
+            return None
+        request = self.context.get('request')
+        if request:
+            return request.build_absolute_uri(obj.image.url)
+        return obj.image.url
+
+
 class JournalEntrySerializer(serializers.ModelSerializer):
+    image_url = serializers.SerializerMethodField()
+    images = serializers.SerializerMethodField()
+    image_base64 = serializers.CharField(
+        required=False, allow_blank=True, write_only=True, allow_null=True
+    )
+    images_base64 = serializers.ListField(
+        child=serializers.CharField(allow_blank=True),
+        required=False,
+        write_only=True,
+    )
+
     class Meta:
         model = JournalEntry
-        fields = ['id', 'baby', 'date', 'content', 'created_at', 'updated_at']
+        fields = [
+            'id', 'baby', 'date', 'title', 'content', 'image', 'image_url',
+            'images', 'image_base64', 'images_base64',
+            'created_at', 'updated_at',
+        ]
         read_only_fields = ['created_at', 'updated_at']
+
+    def get_image_url(self, obj):
+        if not obj.image:
+            return None
+        request = self.context.get('request')
+        if request:
+            return request.build_absolute_uri(obj.image.url)
+        return obj.image.url
+
+    def get_images(self, obj):
+        imgs = obj.images.all().order_by('order')
+        return JournalEntryImageSerializer(imgs, many=True, context=self.context).data
+
+    def _decode_and_save_images(self, instance, bases64_list):
+        from base64 import b64decode
+        from django.core.files.base import ContentFile
+
+        for i, data in enumerate(bases64_list):
+            if not data or not isinstance(data, str):
+                continue
+            if ',' in data:
+                data = data.split(',', 1)[1]
+            try:
+                decoded = b64decode(data)
+                img = JournalEntryImage(entry=instance, order=i)
+                img.image.save(f'image_{i}.jpg', ContentFile(decoded), save=True)
+            except Exception:
+                pass
+
+    def create(self, validated_data):
+        from base64 import b64decode
+        from django.core.files.base import ContentFile
+
+        image_base64 = validated_data.pop('image_base64', None)
+        images_base64 = validated_data.pop('images_base64', None) or []
+        instance = super().create(validated_data)
+        all_b64 = []
+        if image_base64:
+            all_b64.append(image_base64)
+        all_b64.extend(images_base64)
+        if all_b64:
+            self._decode_and_save_images(instance, all_b64)
+        return instance
+
+    def update(self, instance, validated_data):
+        image_base64 = validated_data.pop('image_base64', None)
+        images_base64 = validated_data.pop('images_base64', None)
+        instance = super().update(instance, validated_data)
+        if images_base64 is not None or image_base64:
+            all_b64 = []
+            if image_base64:
+                all_b64.append(image_base64)
+            if images_base64:
+                all_b64.extend(images_base64)
+            if all_b64:
+                self._decode_and_save_images(instance, all_b64)
+        return instance
 
 
 class BabyProgressMilestoneSerializer(serializers.ModelSerializer):

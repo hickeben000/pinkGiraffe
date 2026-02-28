@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -7,15 +8,14 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { API_ENDPOINTS } from '@/constants/api';
 import {
-  PinkGiraffeSpacing,
   PinkGiraffeBorderRadius,
+  PinkGiraffeSpacing,
 } from '@/constants/pinkGiraffeTheme';
 import { usePinkGiraffeTheme } from '@/hooks/use-pink-giraffe-theme';
-import { API_ENDPOINTS } from '@/constants/api';
 
 type Baby = {
   id: string;

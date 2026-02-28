@@ -30,6 +30,9 @@ ALLOWED_HOSTS = ['localhost', '127.0.0.1', '0.0.0.0']
 # CORS: allow Expo app to call API during development
 CORS_ALLOW_ALL_ORIGINS = DEBUG  # Only in dev; restrict in production
 
+# Allow larger JSON payloads for base64 image uploads (default 2.5MB)
+DATA_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024  # 10MB
+
 
 # Application definition
 
@@ -124,3 +127,7 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.0/howto/static-files/
 
 STATIC_URL = 'static/'
+
+# Media files (user uploads, e.g. journal images)
+MEDIA_ROOT = BASE_DIR / 'media'
+MEDIA_URL = '/media/'

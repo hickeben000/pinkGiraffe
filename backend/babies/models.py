@@ -120,7 +120,14 @@ class JournalEntry(models.Model):
         db_column='babyId',
     )
     date = models.DateField(db_column='entryDate')  # day the entry is about
+    title = models.CharField(max_length=200, blank=True, db_column='title')
     content = models.TextField(blank=True, db_column='content')
+    image = models.ImageField(
+        upload_to='journal/',
+        blank=True,
+        null=True,
+        db_column='image',
+    )
     created_at = models.DateTimeField(auto_now_add=True, db_column='createdAt')
     updated_at = models.DateTimeField(auto_now=True, db_column='updatedAt')
 
@@ -130,6 +137,26 @@ class JournalEntry(models.Model):
 
     def __str__(self):
         return f"{self.baby.name} – {self.date}"
+
+
+class JournalEntryImage(models.Model):
+    """Multiple images per journal entry."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    entry = models.ForeignKey(
+        JournalEntry,
+        on_delete=models.CASCADE,
+        related_name='images',
+        db_column='entryId',
+    )
+    image = models.ImageField(upload_to='journal/', db_column='image')
+    order = models.PositiveIntegerField(default=0, db_column='order')
+
+    class Meta:
+        db_table = 'journal_entry_images'
+        ordering = ['order']
+
+    def __str__(self):
+        return f"Image for {self.entry}"
 
 
 class BabyProgressMilestone(models.Model):

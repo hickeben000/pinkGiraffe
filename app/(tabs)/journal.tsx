@@ -10,6 +10,8 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { Image as ExpoImage } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -17,18 +19,30 @@ import {
   PinkGiraffeBorderRadius,
 } from '@/constants/pinkGiraffeTheme';
 import { usePinkGiraffeTheme } from '@/hooks/use-pink-giraffe-theme';
-import { API_ENDPOINTS } from '@/constants/api';
+import { readAsStringAsync } from 'expo-file-system/legacy';
+import { API_BASE_URL, API_ENDPOINTS } from '@/constants/api';
 
 type Baby = {
   id: string;
   name: string;
 };
 
+type JournalEntryImage = {
+  id: string;
+  image: string;
+  image_url: string | null;
+  order: number;
+};
+
 type JournalEntry = {
   id: string;
   baby: string;
   date: string;
+  title: string;
   content: string;
+  image?: string | null;
+  image_url?: string | null;
+  images?: JournalEntryImage[];
   created_at: string;
   updated_at: string;
 };
@@ -49,18 +63,45 @@ function formatDateDisplay(iso: string): string {
   });
 }
 
+function getImageUri(path: string | null | undefined): string | null {
+  if (!path || typeof path !== 'string') return null;
+  if (path.startsWith('http://') || path.startsWith('https://')) return path;
+  const base = API_BASE_URL.replace(/\/$/, '');
+  const normalized = path.startsWith('/') ? path : `/${path}`;
+  return `${base}${normalized}`;
+}
+
+function getEntryImageUris(entry: JournalEntry): string[] {
+  const uris: string[] = [];
+  if (entry.images && entry.images.length > 0) {
+    for (const img of entry.images) {
+      const u = getImageUri(img.image_url || img.image);
+      if (u) uris.push(u);
+    }
+  }
+  if (uris.length === 0) {
+    const u = getImageUri(entry.image_url || entry.image);
+    if (u) uris.push(u);
+  }
+  return uris;
+}
+
 export default function JournalScreen() {
   const theme = usePinkGiraffeTheme();
   const insets = useSafeAreaInsets();
   const [babies, setBabies] = useState<Baby[]>([]);
   const [selectedBabyId, setSelectedBabyId] = useState<string | null>(null);
   const [entries, setEntries] = useState<JournalEntry[]>([]);
+  const [entryTitle, setEntryTitle] = useState('');
   const [journalText, setJournalText] = useState('');
   const [entryDate, setEntryDate] = useState(formatDateForInput(new Date()));
-  const [imageUri, setImageUri] = useState<string | null>(null);
+  const [editingEntry, setEditingEntry] = useState<JournalEntry | null>(null);
+  const [imageUris, setImageUris] = useState<string[]>([]);
+  const [imageBase64s, setImageBase64s] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [expandedEntryId, setExpandedEntryId] = useState<string | null>(null);
 
   const topPadding = insets.top + PinkGiraffeSpacing.md * 2;
 
@@ -120,24 +161,43 @@ export default function JournalScreen() {
     try {
       setSaving(true);
       setError(null);
-      const res = await fetch(API_ENDPOINTS.journal.create, {
-        method: 'POST',
+      const url = editingEntry
+        ? API_ENDPOINTS.journal.detail(editingEntry.id)
+        : API_ENDPOINTS.journal.create;
+      const method = editingEntry ? 'PATCH' : 'POST';
+
+      const payload: Record<string, unknown> = {
+        baby: selectedBabyId,
+        date: entryDate,
+        title: entryTitle.trim(),
+        content: trimmed,
+      };
+      if (imageBase64s.length > 0) {
+        payload.images_base64 = imageBase64s;
+      }
+
+      const res = await fetch(url, {
+        method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          baby: selectedBabyId,
-          date: entryDate,
-          content: trimmed,
-        }),
+        body: JSON.stringify(payload),
       });
 
       if (!res.ok) {
         const errData = await res.json().catch(() => ({}));
-        throw new Error(
-          errData.detail || `Save failed (${res.status})`
-        );
+        const msg =
+          typeof errData.detail === 'string'
+            ? errData.detail
+            : Array.isArray(errData.detail)
+              ? errData.detail[0]?.toString?.() || errData.detail[0]
+              : errData.detail;
+        throw new Error(String(msg || `Save failed (${res.status})`));
       }
 
+      setEntryTitle('');
       setJournalText('');
+      setImageUris([]);
+      setImageBase64s([]);
+      setEditingEntry(null);
       await fetchEntries();
     } catch (e) {
       setError(
@@ -159,10 +219,30 @@ export default function JournalScreen() {
           style: 'destructive',
           onPress: async () => {
             try {
+              setError(null);
               const res = await fetch(API_ENDPOINTS.journal.detail(entry.id), {
                 method: 'DELETE',
               });
-              if (res.ok) await fetchEntries();
+              if (res.ok) {
+                if (editingEntry?.id === entry.id) {
+                  setEditingEntry(null);
+                  setEntryTitle('');
+                  setJournalText('');
+                  setImageUris([]);
+                  setImageBase64s([]);
+                }
+                if (expandedEntryId === entry.id) {
+                  setExpandedEntryId(null);
+                }
+                await fetchEntries();
+              } else {
+                const errData = await res.json().catch(() => ({}));
+                const msg =
+                  typeof errData.detail === 'string'
+                    ? errData.detail
+                    : `Delete failed (${res.status})`;
+                setError(String(msg));
+              }
             } catch {
               setError('Could not delete entry.');
             }
@@ -182,12 +262,32 @@ export default function JournalScreen() {
       }
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ['images'],
+        allowsMultipleSelection: true,
         allowsEditing: true,
         aspect: [4, 3],
         quality: 0.8,
+        base64: true,
       });
-      if (!result.canceled && result.assets?.[0]?.uri) {
-        setImageUri(result.assets[0].uri);
+      if (!result.canceled && result.assets?.length) {
+        const newUris: string[] = [];
+        const newBase64s: string[] = [];
+        for (const asset of result.assets) {
+          const uri = asset.uri;
+          if (!uri) continue;
+          newUris.push(uri);
+          if (asset.base64) {
+            newBase64s.push(`data:image/jpeg;base64,${asset.base64}`);
+          } else {
+            try {
+              const b64 = await readAsStringAsync(uri, { encoding: 'base64' });
+              newBase64s.push(`data:image/jpeg;base64,${b64}`);
+            } catch {
+              Alert.alert('Image error', 'Could not read one of the images.');
+            }
+          }
+        }
+        setImageUris((prev) => [...prev, ...newUris]);
+        setImageBase64s((prev) => [...prev, ...newBase64s]);
       }
     } catch {
       Alert.alert('Error', 'Could not open image picker. Please try again.');
@@ -246,6 +346,26 @@ export default function JournalScreen() {
 
         <View style={styles.section}>
           <Text style={[styles.label, { color: theme.textSecondary }]}>
+            Title
+          </Text>
+          <TextInput
+            style={[
+              styles.titleInput,
+              {
+                backgroundColor: theme.cardBackground,
+                borderColor: theme.border,
+                color: theme.text,
+              },
+            ]}
+            placeholder="Entry title (optional)"
+            placeholderTextColor={theme.text}
+            value={entryTitle}
+            onChangeText={setEntryTitle}
+          />
+        </View>
+
+        <View style={styles.section}>
+          <Text style={[styles.label, { color: theme.textSecondary }]}>
             Date (entry is about)
           </Text>
           <TextInput
@@ -300,17 +420,30 @@ export default function JournalScreen() {
             ]}
             onPress={pickImage}
             activeOpacity={0.8}>
-            {imageUri ? (
-              <View style={styles.imageWrapper}>
-                <Image
-                  source={{ uri: imageUri }}
-                  style={styles.previewImage}
-                  resizeMode="cover"
-                />
+            {(imageUris.length > 0 || imageBase64s.length > 0 || (editingEntry ? getEntryImageUris(editingEntry).length > 0 : false)) ? (
+              <View style={styles.imagePreviewList}>
+                {(editingEntry ? getEntryImageUris(editingEntry) : []).map((uri, i) => (
+                  <View key={`existing-${i}`} style={styles.imageWrapper}>
+                    <ExpoImage
+                      source={{ uri }}
+                      style={styles.previewImage}
+                      contentFit="contain"
+                    />
+                  </View>
+                ))}
+                {Array.from({ length: Math.max(imageUris.length, imageBase64s.length) }).map((_, i) => (
+                  <View key={`new-${i}`} style={styles.imageWrapper}>
+                    <ExpoImage
+                      source={{ uri: imageUris[i] ?? imageBase64s[i] ?? '' }}
+                      style={styles.previewImage}
+                      contentFit="contain"
+                    />
+                  </View>
+                ))}
               </View>
             ) : (
               <Text style={[styles.imagePlaceholder, { color: theme.text }]}>
-                Tap to add a picture
+                Tap to add picture(s)
               </Text>
             )}
           </TouchableOpacity>
@@ -324,21 +457,45 @@ export default function JournalScreen() {
           </View>
         )}
 
-        <TouchableOpacity
-          style={[
-            styles.saveButton,
-            {
-              backgroundColor: theme.accent,
-              opacity: saving ? 0.7 : 1,
-            },
-          ]}
-          disabled={saving}
-          onPress={handleSave}
-          activeOpacity={0.8}>
-          <Text style={styles.saveButtonText}>
-            {saving ? 'Saving...' : 'Save entry'}
-          </Text>
-        </TouchableOpacity>
+        <View style={styles.saveRow}>
+          {editingEntry && (
+            <TouchableOpacity
+              style={[
+                styles.cancelButton,
+                { borderColor: theme.border, backgroundColor: theme.cardBackground },
+              ]}
+              disabled={saving}
+              onPress={() => {
+                setEditingEntry(null);
+                setEntryTitle('');
+                setJournalText('');
+                setEntryDate(formatDateForInput(new Date()));
+                setImageUris([]);
+                setImageBase64s([]);
+              }}
+              activeOpacity={0.8}>
+              <Text style={[styles.cancelButtonText, { color: theme.text }]}>
+                Cancel
+              </Text>
+            </TouchableOpacity>
+          )}
+          <TouchableOpacity
+            style={[
+              styles.saveButton,
+              {
+                backgroundColor: theme.accent,
+                opacity: saving ? 0.7 : 1,
+                flex: 1,
+              },
+            ]}
+            disabled={saving}
+            onPress={handleSave}
+            activeOpacity={0.8}>
+            <Text style={styles.saveButtonText}>
+              {saving ? 'Saving...' : editingEntry ? 'Update entry' : 'Save entry'}
+            </Text>
+          </TouchableOpacity>
+        </View>
 
         {loading && entries.length === 0 && (
           <View style={styles.loadingRow}>
@@ -354,31 +511,82 @@ export default function JournalScreen() {
             <Text style={[styles.sectionHeader, { color: theme.textSecondary }]}>
               Past entries
             </Text>
-            {entries.map((entry) => (
-              <View
-                key={entry.id}
-                style={[
-                  styles.entryCard,
-                  {
-                    backgroundColor: theme.cardBackground,
-                    borderColor: theme.border,
-                  },
-                ]}>
-                <Text style={[styles.entryDate, { color: theme.textSecondary }]}>
-                  {formatDateDisplay(entry.date)}
-                </Text>
-                <Text style={[styles.entryContent, { color: theme.text }]}>
-                  {entry.content}
-                </Text>
-                <TouchableOpacity
-                  onPress={() => handleDelete(entry)}
-                  style={styles.deleteButton}>
-                  <Text style={[styles.deleteButtonText, { color: '#c62828' }]}>
-                    Delete
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            ))}
+            {entries.map((entry) => {
+              const isExpanded = expandedEntryId === entry.id;
+              return (
+                <View
+                  key={entry.id}
+                  style={[
+                    styles.entryCard,
+                    {
+                      backgroundColor: theme.cardBackground,
+                      borderColor: theme.border,
+                    },
+                  ]}>
+                  <TouchableOpacity
+                    style={styles.entryHeader}
+                    onPress={() =>
+                      setExpandedEntryId(isExpanded ? null : entry.id)
+                    }
+                    activeOpacity={0.7}>
+                    <View style={styles.entryHeaderLeft}>
+                      <Text style={[styles.entryTitle, { color: theme.text }]}>
+                        {entry.title || '(No title)'}
+                      </Text>
+                      <Text style={[styles.entryDate, { color: theme.textSecondary }]}>
+                        {formatDateDisplay(entry.date)}
+                      </Text>
+                    </View>
+                    <MaterialIcons
+                      name={isExpanded ? 'keyboard-arrow-up' : 'keyboard-arrow-down'}
+                      size={24}
+                      color={theme.textSecondary}
+                    />
+                  </TouchableOpacity>
+                  {isExpanded && (
+                    <View style={styles.entryExpanded}>
+                      {getEntryImageUris(entry).length > 0 && (
+                        <View style={styles.entryImagesList}>
+                          {getEntryImageUris(entry).map((uri, i) => (
+                            <View key={i} style={styles.entryImageWrapper}>
+                              <Image
+                                source={{ uri }}
+                                style={styles.entryImage}
+                                resizeMode="contain"
+                              />
+                            </View>
+                          ))}
+                        </View>
+                      )}
+                      <Text style={[styles.entryContent, { color: theme.text }]}>
+                        {entry.content}
+                      </Text>
+                      <View style={styles.entryActions}>
+                        <TouchableOpacity
+                          onPress={() => {
+                            setEditingEntry(entry);
+                            setEntryTitle(entry.title || '');
+                            setJournalText(entry.content || '');
+                            setEntryDate(entry.date);
+                          }}
+                          style={styles.editButton}>
+                          <Text style={[styles.editButtonText, { color: theme.accent }]}>
+                            Edit
+                          </Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          onPress={() => handleDelete(entry)}
+                          style={styles.deleteButton}>
+                          <Text style={[styles.deleteButtonText, { color: '#c62828' }]}>
+                            Delete
+                          </Text>
+                        </TouchableOpacity>
+                      </View>
+                    </View>
+                  )}
+                </View>
+              );
+            })}
           </View>
         )}
       </ScrollView>
@@ -429,6 +637,12 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '500',
   },
+  titleInput: {
+    borderWidth: 1,
+    borderRadius: PinkGiraffeBorderRadius.sm,
+    padding: PinkGiraffeSpacing.md,
+    fontSize: 16,
+  },
   dateInput: {
     borderWidth: 1,
     borderRadius: PinkGiraffeBorderRadius.sm,
@@ -455,15 +669,25 @@ const styles = StyleSheet.create({
     fontSize: 16,
     opacity: 0.7,
   },
+  imagePreviewList: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: PinkGiraffeSpacing.sm,
+  },
   imageWrapper: {
-    width: '100%',
-    height: 200,
+    width: '48%',
+    maxWidth: 180,
+    maxHeight: 180,
+    minHeight: 120,
     borderRadius: PinkGiraffeBorderRadius.sm,
     overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(0,0,0,0.05)',
   },
   previewImage: {
     width: '100%',
-    height: '100%',
+    height: 180,
   },
   errorBox: {
     padding: PinkGiraffeSpacing.md,
@@ -474,11 +698,27 @@ const styles = StyleSheet.create({
   errorText: {
     fontSize: 14,
   },
+  saveRow: {
+    flexDirection: 'row',
+    gap: PinkGiraffeSpacing.sm,
+    marginTop: PinkGiraffeSpacing.md,
+    alignItems: 'center',
+  },
+  cancelButton: {
+    paddingVertical: PinkGiraffeSpacing.md,
+    paddingHorizontal: PinkGiraffeSpacing.lg,
+    borderRadius: PinkGiraffeBorderRadius.sm,
+    borderWidth: 1,
+    alignItems: 'center',
+  },
+  cancelButtonText: {
+    fontSize: 16,
+    fontWeight: '500',
+  },
   saveButton: {
     paddingVertical: PinkGiraffeSpacing.md,
     borderRadius: PinkGiraffeBorderRadius.sm,
     alignItems: 'center',
-    marginTop: PinkGiraffeSpacing.md,
   },
   saveButtonText: {
     color: '#FFFFFF',
@@ -506,18 +746,69 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     marginBottom: PinkGiraffeSpacing.md,
   },
-  entryDate: {
-    fontSize: 14,
+  entryHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  entryHeaderLeft: {
+    flex: 1,
+  },
+  entryTitle: {
+    fontSize: 16,
     fontWeight: '600',
-    marginBottom: PinkGiraffeSpacing.xs,
+  },
+  entryDate: {
+    fontSize: 13,
+    marginTop: PinkGiraffeSpacing.xs,
+  },
+  entryExpanded: {
+    marginTop: PinkGiraffeSpacing.md,
+    paddingTop: PinkGiraffeSpacing.md,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(0,0,0,0.08)',
   },
   entryContent: {
     fontSize: 16,
     lineHeight: 24,
+    marginBottom: PinkGiraffeSpacing.sm,
+  },
+  entryImagesList: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: PinkGiraffeSpacing.sm,
+    marginBottom: PinkGiraffeSpacing.sm,
+  },
+  entryImageWrapper: {
+    width: '48%',
+    maxWidth: 180,
+    maxHeight: 180,
+    minHeight: 80,
+    borderRadius: PinkGiraffeBorderRadius.sm,
+    overflow: 'hidden',
+    marginBottom: PinkGiraffeSpacing.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(0,0,0,0.05)',
+  },
+  entryImage: {
+    width: '100%',
+    height: 160,
+  },
+  entryActions: {
+    flexDirection: 'row',
+    gap: PinkGiraffeSpacing.md,
+    marginTop: PinkGiraffeSpacing.sm,
+  },
+  editButton: {
+    paddingVertical: PinkGiraffeSpacing.xs,
+  },
+  editButtonText: {
+    fontSize: 14,
+    fontWeight: '500',
   },
   deleteButton: {
-    marginTop: PinkGiraffeSpacing.sm,
-    alignSelf: 'flex-start',
+    paddingVertical: PinkGiraffeSpacing.xs,
   },
   deleteButtonText: {
     fontSize: 14,
