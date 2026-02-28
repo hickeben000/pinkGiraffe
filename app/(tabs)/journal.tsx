@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -264,6 +265,41 @@ export default function JournalScreen() {
   };
 
   const pickImage = async () => {
+    if (Platform.OS === 'web') {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = 'image/*';
+      input.multiple = true;
+      input.onchange = async (e: Event) => {
+        const files = (e.target as HTMLInputElement).files;
+        if (!files?.length) return;
+        const newUris: string[] = [];
+        const newBase64s: string[] = [];
+        for (let i = 0; i < files.length; i++) {
+          const file = files[i];
+          if (!file.type.startsWith('image/')) continue;
+          try {
+            const dataUrl = await new Promise<string>((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onload = () => resolve(reader.result as string);
+              reader.onerror = reject;
+              reader.readAsDataURL(file);
+            });
+            newUris.push(dataUrl);
+            newBase64s.push(dataUrl);
+          } catch {
+            showAlert('Image error', 'Could not read one of the images.');
+          }
+        }
+        if (newUris.length > 0) {
+          setImageUris((prev) => [...prev, ...newUris]);
+          setImageBase64s((prev) => [...prev, ...newBase64s]);
+        }
+      };
+      input.click();
+      return;
+    }
+
     try {
       const ImagePicker = await import('expo-image-picker');
       const { granted } = await ImagePicker.requestMediaLibraryPermissionsAsync();

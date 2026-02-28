@@ -25,7 +25,8 @@ SECRET_KEY = 'django-insecure-_^q!7frm_i&%3g)(=of0m6d&q=fg%3p64m*n@_*8rd-gofc+3f
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = ['localhost', '127.0.0.1', '0.0.0.0']
+# Allow connections from local network (phones, other devices)
+ALLOWED_HOSTS = ['localhost', '127.0.0.1', '0.0.0.0', '*']
 
 # CORS: allow Expo app to call API during development
 CORS_ALLOW_ALL_ORIGINS = DEBUG  # Only in dev; restrict in production

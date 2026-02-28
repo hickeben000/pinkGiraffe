@@ -16,6 +16,28 @@ This is an [Expo](https://expo.dev) project created with [`create-expo-app`](htt
    npx expo start
    ```
 
+### Running on a physical device (Expo Go)
+
+The app uses `localhost:8000` by default, which only works in the browser. **On a phone, you must point the app to your computer's IP:**
+
+1. Find your computer's local IP (e.g. `192.168.1.100`):
+   - **Windows:** Run `ipconfig` and look for "IPv4 Address"
+   - **Mac:** System Settings → Network, or run `ipconfig getifaddr en0`
+
+2. Create a `.env` file in the project root:
+   ```
+   EXPO_PUBLIC_API_URL=http://YOUR_IP_HERE:8000
+   ```
+   Example: `EXPO_PUBLIC_API_URL=http://192.168.1.100:8000`
+
+3. Run the Django backend so it accepts connections from your network:
+   ```bash
+   cd backend
+   python manage.py runserver 0.0.0.0:8000
+   ```
+
+4. Restart Expo (`npx expo start`) and scan the QR code with Expo Go. Your phone and computer must be on the same Wi‑Fi network.
+
 In the output, you'll find options to open the app in a
 
 - [development build](https://docs.expo.dev/develop/development-builds/introduction/)
