@@ -5,14 +5,15 @@ import { useFocusEffect } from '@react-navigation/native';
 import { Image as ExpoImage } from 'expo-image';
 import { useCallback, useState } from 'react';
 import {
-    ActivityIndicator,
-    Platform,
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    View,
+  ActivityIndicator,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -49,6 +50,7 @@ export default function HomeScreen() {
   const [createLastName, setCreateLastName] = useState('');
   const [createEmail, setCreateEmail] = useState('');
   const [savingUser, setSavingUser] = useState(false);
+  const [showGenderDropdown, setShowGenderDropdown] = useState(false);
 
   const fetchData = useCallback(async () => {
     try {
@@ -545,20 +547,80 @@ export default function HomeScreen() {
               <Text style={[styles.addFormLabel, { color: theme.textSecondary }]}>
                 Gender
               </Text>
-              <TextInput
+              <Pressable
+                onPress={() => setShowGenderDropdown(true)}
                 style={[
-                  styles.addFormInput,
+                  styles.dropdownTrigger,
                   {
                     backgroundColor: theme.background,
                     borderColor: theme.border,
-                    color: theme.text,
                   },
-                ]}
-                placeholder="e.g. male, female"
-                placeholderTextColor={theme.textSecondary}
-                value={addGender}
-                onChangeText={setAddGender}
-              />
+                ]}>
+                <Text
+                  style={[
+                    styles.dropdownTriggerText,
+                    {
+                      color: addGender ? theme.text : theme.textSecondary,
+                    },
+                  ]}>
+                  {addGender || 'Select gender'}
+                </Text>
+                <MaterialIcons
+                  name="keyboard-arrow-down"
+                  size={24}
+                  color={theme.textSecondary}
+                />
+              </Pressable>
+              <Modal
+                visible={showGenderDropdown}
+                transparent
+                animationType="fade">
+                <View style={styles.dropdownOverlay}>
+                  <Pressable
+                    style={StyleSheet.absoluteFill}
+                    onPress={() => setShowGenderDropdown(false)}
+                  />
+                  <View
+                    style={[
+                      styles.dropdownMenu,
+                      {
+                        backgroundColor: theme.background,
+                        borderColor: theme.border,
+                      },
+                    ]}>
+                    <Pressable
+                      onPress={() => {
+                        setAddGender('male');
+                        setShowGenderDropdown(false);
+                      }}
+                      style={[
+                        styles.dropdownOption,
+                        {
+                          backgroundColor: addGender === 'male' ? theme.cardBackground : 'transparent',
+                        },
+                      ]}>
+                      <Text style={[styles.dropdownOptionText, { color: theme.text }]}>
+                        Male
+                      </Text>
+                    </Pressable>
+                    <Pressable
+                      onPress={() => {
+                        setAddGender('female');
+                        setShowGenderDropdown(false);
+                      }}
+                      style={[
+                        styles.dropdownOption,
+                        {
+                          backgroundColor: addGender === 'female' ? theme.cardBackground : 'transparent',
+                        },
+                      ]}>
+                      <Text style={[styles.dropdownOptionText, { color: theme.text }]}>
+                        Female
+                      </Text>
+                    </Pressable>
+                  </View>
+                </View>
+              </Modal>
               <View style={styles.addFormActions}>
                 <Pressable
                   onPress={() => {
@@ -775,6 +837,40 @@ const styles = StyleSheet.create({
     paddingVertical: PinkGiraffeSpacing.sm,
     fontSize: 16,
     marginBottom: PinkGiraffeSpacing.md,
+  },
+  dropdownTrigger: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingHorizontal: PinkGiraffeSpacing.md,
+    paddingVertical: PinkGiraffeSpacing.sm,
+    marginBottom: PinkGiraffeSpacing.md,
+  },
+  dropdownTriggerText: {
+    fontSize: 16,
+  },
+  dropdownOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.4)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: PinkGiraffeSpacing.lg,
+  },
+  dropdownMenu: {
+    width: '100%',
+    maxWidth: 300,
+    borderRadius: PinkGiraffeBorderRadius.md,
+    borderWidth: 1,
+    overflow: 'hidden',
+  },
+  dropdownOption: {
+    paddingVertical: PinkGiraffeSpacing.md,
+    paddingHorizontal: PinkGiraffeSpacing.lg,
+  },
+  dropdownOptionText: {
+    fontSize: 16,
   },
   addFormActions: {
     flexDirection: 'row',
