@@ -18,7 +18,6 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BabyCard } from '@/components/baby-card';
-import { StageProgress } from '@/components/stage-progress';
 import { API_BASE_URL, API_ENDPOINTS } from '@/constants/api';
 import { PinkGiraffeBorderRadius, PinkGiraffeSpacing } from '@/constants/pinkGiraffeTheme';
 import { usePinkGiraffeTheme } from '@/hooks/use-pink-giraffe-theme';
@@ -683,8 +682,6 @@ export default function HomeScreen() {
             ))
           )}
         </View>
-
-        <StageProgress />
       </ScrollView>
     </View>
   );
